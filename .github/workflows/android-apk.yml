@@ -31,34 +31,31 @@ jobs:
           mkdir -p project
           ZIP_FILE=$(find . -maxdepth 1 -iname "*.zip" -print -quit)
           if [ -z "$ZIP_FILE" ]; then
-            echo "No project ZIP found in repository root."
+            echo "Project ZIP not found!"
             exit 1
           fi
           unzip -q "$ZIP_FILE" -d project
-          PACKAGE_FILE=$(find project -maxdepth 4 -name package.json -print -quit)
+          PACKAGE_FILE=$(find project -maxdepth 5 -name package.json -print -quit)
           if [ -z "$PACKAGE_FILE" ]; then
-            echo "package.json not found inside ZIP."
+            echo "package.json not found!"
             exit 1
           fi
           echo "PROJECT_DIR=$(dirname "$PACKAGE_FILE")" >> "$GITHUB_ENV"
 
-      - name: Install project dependencies
-        working-directory: project
+      - name: Install dependencies
         run: |
-          cd "$PROJECT_DIR"
+          cd "$GITHUB_WORKSPACE/$PROJECT_DIR"
           npm install
           npm install @capacitor/core @capacitor/cli @capacitor/android
 
       - name: Build web app
-        working-directory: project
         run: |
-          cd "$PROJECT_DIR"
+          cd "$GITHUB_WORKSPACE/$PROJECT_DIR"
           npm run build
 
       - name: Configure Android
-        working-directory: project
         run: |
-          cd "$PROJECT_DIR"
+          cd "$GITHUB_WORKSPACE/$PROJECT_DIR"
           if [ ! -f capacitor.config.json ] && [ ! -f capacitor.config.ts ]; then
             npx cap init "Roblox Model Studio" "com.robloxmodelstudio.app" --web-dir dist
           fi
@@ -68,9 +65,8 @@ jobs:
           npx cap sync android
 
       - name: Compile APK
-        working-directory: project
         run: |
-          cd "$PROJECT_DIR/android"
+          cd "$GITHUB_WORKSPACE/$PROJECT_DIR/android"
           chmod +x gradlew
           ./gradlew assembleDebug
 
